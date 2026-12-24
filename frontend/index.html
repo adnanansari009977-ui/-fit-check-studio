@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Fit Check Studio</title>
+    <style>
+      :root {
+        font-family: Inter, system-ui, sans-serif;
+        color: #172033;
+        background: #f4f7fb;
+      }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: grid;
+        place-items: center;
+      }
+      main {
+        width: min(420px, calc(100% - 40px));
+        padding: 28px;
+        border-radius: 18px;
+        background: white;
+        box-shadow: 0 16px 50px rgba(31, 42, 68, 0.12);
+      }
+      h1 { margin-top: 0; }
+      form { display: grid; gap: 14px; }
+      label { display: grid; gap: 6px; font-weight: 700; }
+      input, select, button {
+        box-sizing: border-box;
+        width: 100%;
+        padding: 11px 12px;
+        border-radius: 8px;
+        font: inherit;
+      }
+      input, select { border: 1px solid #ccd4e0; }
+      button {
+        border: 0;
+        color: white;
+        background: #3855d9;
+        font-weight: 800;
+        cursor: pointer;
+      }
+      #result {
+        min-height: 24px;
+        margin: 18px 0 0;
+        font-size: 1.1rem;
+        text-align: center;
+      }
+      .error { color: #b42318; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Size Finder</h1>
+      <form id="size-form">
+        <label>
+          Height (cm)
+          <input name="height_cm" type="number" min="1" step="0.1" required />
+        </label>
+        <label>
+          Weight (kg)
+          <input name="weight_kg" type="number" min="1" step="0.1" required />
+        </label>
+        <label>
+          Fit
+          <select name="fit">
+            <option value="slim">Slim</option>
+            <option value="regular" selected>Regular</option>
+            <option value="relaxed">Relaxed</option>
+          </select>
+        </label>
+        <label>
+          Category
+          <select name="category">
+            <option value="top">Top</option>
+            <option value="bottom">Bottom</option>
+            <option value="dress">Dress</option>
+          </select>
+        </label>
+        <button type="submit">Recommend size</button>
+      </form>
+      <p id="result" aria-live="polite"></p>
+    </main>
+
+    <script>
+      const form = document.querySelector("#size-form");
+      const result = document.querySelector("#result");
+
+      form.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        result.className = "";
+        result.textContent = "Finding size...";
+
+        const data = Object.fromEntries(new FormData(form));
+        try {
+          const response = await fetch("http://localhost:5000/api/recommend-size", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(data),
+          });
+          const payload = await response.json();
+          if (!response.ok) throw new Error(payload.error || "Request failed.");
+          result.textContent = `Recommended size: ${payload.recommended_size}`;
+        } catch (error) {
+          result.className = "error";
+          result.textContent = error.message;
+        }
+      });
+    </script>
+  </body>
+</html>
